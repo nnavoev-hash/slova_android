@@ -31,9 +31,26 @@ jobs:
           python -m pip install buildozer "cython<3"
 
       - name: Build APK (debug)
-        run: buildozer android debug
+        run: |
+          set -o pipefail
+          buildozer android debug 2>&1 | tee build.log
+
+      - name: Report build error
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          lines = Path("build.log").read_text(errors="replace").splitlines()[-60:]
+          text = "\n".join(lines)
+          esc = text.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
+          print("::error::" + esc[:60000])
+          with open("summary.md", "w") as f:
+              f.write("### Хвост лога buildozer\n\n```\n" + text + "\n```\n")
+          PY
+          cat summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: slova-android-apk
