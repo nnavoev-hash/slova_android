@@ -39,15 +39,19 @@ jobs:
         if: failure()
         run: |
           python3 - <<'PY'
+          import re
           from pathlib import Path
-          lines = Path("build.log").read_text(errors="replace").splitlines()[-60:]
-          text = "\n".join(lines)
+          raw = Path("build.log").read_text(errors="replace").splitlines()
+          pat = re.compile(r"error|exception|traceback|fail|denied|not found|no such|unknown|unsupported|cannot|unable|warning: \w+ is not installed|using .*ndk|android\.api|minapi", re.I)
+          hits = [l for l in raw if pat.search(l) and len(l) < 400]
+          tail = raw[-8:]
+          text = "ERROR LINES:\n" + "\n".join(hits[-25:]) + "\n\nLAST LINES:\n" + "\n".join(tail)
+          text = text[-3500:]
           esc = text.replace("%", "%25").replace("\r", "").replace("\n", "%0A")
-          print("::error::" + esc[:60000])
-          with open("summary.md", "w") as f:
-              f.write("### Хвост лога buildozer\n\n```\n" + text + "\n```\n")
+          print("::error::" + esc)
+          print("---LOGTAIL---")
+          print(text)
           PY
-          cat summary.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK
         if: success()
