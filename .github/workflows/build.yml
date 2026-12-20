@@ -30,7 +30,7 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install buildozer "cython<3"
 
-      - name: Patch buildozer: skip pre-release build-tools
+      - name: "Patch buildozer: skip pre-release build-tools"
         run: |
           python3 - <<'PY'
           import pathlib
