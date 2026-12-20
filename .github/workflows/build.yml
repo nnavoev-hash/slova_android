@@ -30,6 +30,22 @@ jobs:
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install buildozer "cython<3"
 
+      - name: Patch buildozer: skip pre-release build-tools
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          import buildozer.targets.android as android_mod
+          p = pathlib.Path(android_mod.__file__)
+          s = p.read_text()
+          old = "            build_tools_versions.append(parse(version))"
+          new = ("            _v = parse(version)\n"
+                 "            if not _v.is_prerelease:\n"
+                 "                build_tools_versions.append(_v)")
+          assert s.count(old) == 1, "buildozer patch pattern not found"
+          p.write_text(s.replace(old, new))
+          print("buildozer patched:", p)
+          PY
+
       - name: Build APK (debug)
         run: |
           set -o pipefail
