@@ -46,6 +46,27 @@ jobs:
           print("buildozer patched:", p)
           PY
 
+      - name: "Prepare patched python-for-android (fresh venv per arch)"
+        run: |
+          P4A_DIR="$GITHUB_WORKSPACE/.buildozer/android/platform/python-for-android"
+          mkdir -p "$(dirname "$P4A_DIR")"
+          git clone --depth 1 --branch master https://github.com/kivy/python-for-android.git "$P4A_DIR"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          p = (Path(os.environ["GITHUB_WORKSPACE"])
+               / ".buildozer/android/platform/python-for-android/pythonforandroid/build.py")
+          s = p.read_text()
+          old = ("    with current_directory(join(ctx.build_dir)):\n"
+                 "        shprint(host_python, '-m', 'venv', 'venv')\n")
+          new = ("    with current_directory(join(ctx.build_dir)):\n"
+                 "        rmdir(join(ctx.build_dir, 'venv'))\n"
+                 "        shprint(host_python, '-m', 'venv', 'venv')\n")
+          assert s.count(old) == 1, "p4a patch pattern not found"
+          p.write_text(s.replace(old, new))
+          print("p4a patched:", p)
+          PY
+
       - name: Build APK (debug)
         run: |
           set -o pipefail
