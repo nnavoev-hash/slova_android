@@ -22,7 +22,7 @@ icon.filename = %(source.dir)s/data/icon.png
 presplash.color = #141721
 
 # --- Android ---
-android.api = 33
+android.api = 35
 android.minapi = 21
 android.ndk_api = 21
 android.archs = arm64-v8a, armeabi-v7a
